@@ -2,37 +2,65 @@
 #include <Ethernet.h>
 
 byte mac[] = { 0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED };
-IPAddress ip(192, 168, 1, 177);   // IP fija para Arduino
+IPAddress ip(192, 168, 1, 177); // IP fija para Arduino
 EthernetServer server(80);
 
+// Pines de LEDs
+const int LED1 = 2;
+const int LED2 = 3;
+const int LED3 = 4;
+
 void setup() {
-  Serial.begin(9600);
+  pinMode(LED1, OUTPUT);
+  pinMode(LED2, OUTPUT);
+  pinMode(LED3, OUTPUT);
+
   Ethernet.begin(mac, ip);
   server.begin();
 
-  Serial.print("Servidor en: ");
+  Serial.begin(9600);
+  Serial.print("Servidor listo en IP: ");
   Serial.println(Ethernet.localIP());
 }
 
 void loop() {
   EthernetClient client = server.available();
   if (client) {
-    String req = client.readStringUntil('\r');
+    String request = client.readStringUntil('\r');
     client.flush();
 
-    int value = analogRead(A0);
-    float volts = value * (5.0 / 1023.0);
+    // Control de LEDs vía URL
+    if (request.indexOf("GET /led1/on") >= 0) digitalWrite(LED1, HIGH);
+    if (request.indexOf("GET /led1/off") >= 0) digitalWrite(LED1, LOW);
 
+    if (request.indexOf("GET /led2/on") >= 0) digitalWrite(LED2, HIGH);
+    if (request.indexOf("GET /led2/off") >= 0) digitalWrite(LED2, LOW);
+
+    if (request.indexOf("GET /led3/on") >= 0) digitalWrite(LED3, HIGH);
+    if (request.indexOf("GET /led3/off") >= 0) digitalWrite(LED3, LOW);
+
+    // Respuesta al navegador
     client.println("HTTP/1.1 200 OK");
     client.println("Content-Type: text/html");
     client.println("Connection: close");
     client.println();
     client.println("<!DOCTYPE html><html>");
-    client.println("<head><title>Servidor Arduino</title></head>");
+    client.println("<head><title>Control de LEDs</title></head>");
     client.println("<body>");
-    client.println("<h1>Lectura de sensor</h1>");
-    client.print("<p>ADC raw: "); client.print(value); client.println("</p>");
-    client.print("<p>Voltaje: "); client.print(volts); client.println(" V</p>");
+    client.println("<h1>Servidor Arduino - Control de LEDs</h1>");
+
+    client.println("<p><b>LED1</b> ");
+    client.println("<a href='/led1/on'>Encender</a> | ");
+    client.println("<a href='/led1/off'>Apagar</a></p>");
+
+    client.println("<p><b>LED2</b> ");
+    client.println("<a href='/led2/on'>Encender</a> | ");
+    client.println("<a href='/led2/off'>Apagar</a></p>");
+
+    client.println("<p><b>LED3</b> ");
+    client.println("<a href='/led3/on'>Encender</a> | ");
+    client.println("<a href='/led3/off'>Apagar</a></p>");
+
     client.println("</body></html>");
     delay(1);
     client.stop();
