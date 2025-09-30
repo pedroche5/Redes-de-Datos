@@ -1,0 +1,40 @@
+#include <SPI.h>
+#include <Ethernet.h>
+
+byte mac[] = { 0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED };
+IPAddress ip(192, 168, 1, 177);   // IP fija para Arduino
+EthernetServer server(80);
+
+void setup() {
+  Serial.begin(9600);
+  Ethernet.begin(mac, ip);
+  server.begin();
+
+  Serial.print("Servidor en: ");
+  Serial.println(Ethernet.localIP());
+}
+
+void loop() {
+  EthernetClient client = server.available();
+  if (client) {
+    String req = client.readStringUntil('\r');
+    client.flush();
+
+    int value = analogRead(A0);
+    float volts = value * (5.0 / 1023.0);
+
+    client.println("HTTP/1.1 200 OK");
+    client.println("Content-Type: text/html");
+    client.println("Connection: close");
+    client.println();
+    client.println("<!DOCTYPE html><html>");
+    client.println("<head><title>Servidor Arduino</title></head>");
+    client.println("<body>");
+    client.println("<h1>Lectura de sensor</h1>");
+    client.print("<p>ADC raw: "); client.print(value); client.println("</p>");
+    client.print("<p>Voltaje: "); client.print(volts); client.println(" V</p>");
+    client.println("</body></html>");
+    delay(1);
+    client.stop();
+  }
+}
